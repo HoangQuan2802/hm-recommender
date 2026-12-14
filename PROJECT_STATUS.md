@@ -7,7 +7,7 @@
 - Target effort: 37 hours
 - Actual effort: 0 hours
 - Current phase: Phase 1 — Dataset Feasibility
-- Overall status: Not started
+- Overall status: In progress
 
 ## Agreed Architecture
 
@@ -26,18 +26,34 @@
 
 ## Dataset Configuration
 
-- Dataset version: Pending
-- Transaction count: Pending
+- Dataset version: Kaggle competition files, downloaded 2026-12-15
+- Transaction count: 31,788,324 (2018-09-20 to 2020-09-22)
 - Selected customer count: Pending
 - Selected product count: Pending
 - Sampling strategy: Pending
-- Prediction target: Pending feasibility assessment
-- Training cutoff: Pending
-- Ranker training period: Pending
-- Validation period: Pending
-- Test period: Pending
+- Prediction target: Distinct products bought on the first shopping date inside the evaluation window
+- Period A (retrieval training): before 2020-09-02 (start date pending)
+  - Internal early-stopping holdout: 2020-08-26 to 2020-09-01
+- Period B (ranker training): 2020-09-02 to 2020-09-08
+- Period C (validation): 2020-09-09 to 2020-09-15
+- Period D (final test): 2020-09-16 to 2020-09-22
+- Model parameters: frozen after Period A; user histories update up to each cutoff
 - Cold-start definitions: Pending
 - Candidate catalog assumptions: Pending
+
+## Feasibility Findings
+
+- Customers: 1,371,980 in metadata, 1,362,281 with purchases
+- Articles: 105,542 in metadata, 104,547 with sales
+- No transaction refers to an unknown customer or article
+- Shopping days per customer: median 3, mean 6.7, p90 17
+- Customers with 1 shopping day: 32.9%; with 3 or more: 53.7%
+- Multi-item shopping days: 70.4% (median basket size 2)
+- Duplicated transaction rows: 9.4% (kept, not removed)
+- Customer-article pairs bought on more than one day: 4.2%
+- Interaction density: 0.019%
+- Top 10% of articles account for 60.8% of sales
+- Per week in B/C/D: about 5,400-5,700 first-time customers and 670-1,020 first-time articles
 
 ## Implementation Progress
 
@@ -116,9 +132,11 @@ No trained model artifacts are available.
 - Incompatible embedding spaces.
 - Ranking training contamination.
 - Limited implementation and computational budget.
+- Evaluation covers single weeks in September 2020 only (seasonality, COVID period).
+- A random customer sample yields too few cold-start evaluation queries.
 
 ## Next Implementation Step
 
-Initialize the development environment and GitHub repository, acquire the H&M dataset, and conduct the dataset feasibility assessment.
+Design and measure the customer sampling strategy, then define cold-start cohorts and the candidate catalog.
 
 Do not begin full model training until dataset suitability and the evaluation protocol have been confirmed.
