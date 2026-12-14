@@ -1,0 +1,22 @@
+# Raw and processed data: large files with restricted redistribution rights.
+# The leading slash matches only the root folder, so src/data/ stays tracked.
+/data/
+
+# Model checkpoints, embeddings, indexes and experiment tracking outputs.
+/artifacts/
+/mlruns/
+mlflow.db
+
+# Local virtual environment.
+.venv/
+
+# Python and Jupyter caches.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Secrets and credentials: never commit these.
+.env
+kaggle.json
