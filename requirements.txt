@@ -1,0 +1,16 @@
+# Data processing
+pandas
+numpy
+pyarrow
+duckdb
+
+# Visualization
+matplotlib
+seaborn
+
+# Notebook kernel
+ipykernel
+
+# Data acquisition ("six" is imported by kaggle but not installed with it)
+kaggle
+six
