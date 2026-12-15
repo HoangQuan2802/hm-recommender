@@ -38,8 +38,14 @@
 - Period C (validation): 2020-09-09 to 2020-09-15
 - Period D (final test): 2020-09-16 to 2020-09-22
 - Model parameters: frozen after Period A; user histories update up to each cutoff
-- Cold-start definitions: Pending
-- Candidate catalog assumptions: Pending
+- Cold-start definitions: Defined relative to the frozen training sample (before 2020-09-02).
+  - Users: warm (in sample); unseen few-shot (1-2 shopping days); unseen rich-history (3+ days, not in sample);
+    metadata-only (no history); zero-information (metadata-only with profile masked, popularity fallback).
+  - Items: warm (10+ purchases in sample); few-shot (1-9); unseen existing (sold before cutoff, not in sample);
+    new after cutoff (first sale on or after 2020-09-02).
+- Candidate catalog assumptions: Catalog at each cutoff = articles with at least one sale in the previous 4 weeks (about 29,000).
+  Covers 94.0-95.6% of weekly targets; the rest is a hard ceiling. A separate cold-item variant adds articles first sold
+  inside the evaluation week, assuming metadata was registered at launch (slight upward bias, documented).
 
 ## Feasibility Findings
 
@@ -59,6 +65,7 @@
 - Share of week-C targets that are warm articles: 50.8% (the ceiling for a warm-only model like SASRec)
 - 25% of week-C targets were never bought by the sample in the training window
 - Warm threshold chosen before any model training and must not change after seeing results
+- New articles (first sale on or after 2020-09-02) make up 5.4%, 16.2% and 23.2% of targets in B, C, D: a frozen model becomes stale quickly.
 
 ## Implementation Progress
 
