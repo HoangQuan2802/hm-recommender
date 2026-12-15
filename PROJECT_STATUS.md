@@ -69,8 +69,8 @@
 
 ## Implementation Progress
 
-- [ ] Phase 1: Dataset feasibility and EDA
-- [ ] Phase 2: Data engineering and temporal splitting
+- [x] Phase 1: Dataset feasibility and EDA
+- Current phase: Phase 2 — Data Engineering and Temporal Splitting
 - [ ] Phase 3: SASRec
 - [ ] Phase 4: GraphSAGE and cold-start training
 - [ ] Phase 5: FAISS and candidate fusion
@@ -150,6 +150,4 @@ No trained model artifacts are available.
 
 ## Next Implementation Step
 
-Design and measure the customer sampling strategy, then define cold-start cohorts and the candidate catalog.
-
-Do not begin full model training until dataset suitability and the evaluation protocol have been confirmed.
+Create the data configuration file and the customer sampling module, then build ID mappings, sequences, graph edges and features for each period.
