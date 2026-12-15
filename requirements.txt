@@ -14,3 +14,6 @@ ipykernel
 # Data acquisition ("six" is imported by kaggle but not installed with it)
 kaggle
 six
+
+# Configuration files
+pyyaml

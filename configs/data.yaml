@@ -1,0 +1,31 @@
+# Data configuration: the single source of truth for sampling, temporal periods
+# and cold-start definitions. Every date range is half-open: the start day is
+# included and the end day is excluded.
+
+seed: 42  # makes the customer sample reproducible
+
+sampling:
+  n_customers: 20000          # size of the training sample
+  min_shopping_days: 3        # minimum distinct shopping days inside the history window
+  history_start: "2020-03-02" # first day of the history window (must equal retrieval_train.start)
+
+periods:
+  # Period A: SASRec and GraphSAGE training data.
+  retrieval_train:   {start: "2020-03-02", end: "2020-09-02"}
+  # Last week of Period A, reserved for early stopping of the retrieval models.
+  retrieval_holdout: {start: "2020-08-26", end: "2020-09-02"}
+  # Period B: out-of-sample candidates used to train the XGBRanker.
+  ranker:            {start: "2020-09-02", end: "2020-09-09"}
+  # Period C: choose settings (ranker config, RRF weights, retrieval depth).
+  validation:        {start: "2020-09-09", end: "2020-09-16"}
+  # Period D: final test, used once.
+  test:              {start: "2020-09-16", end: "2020-09-23"}
+
+articles:
+  warm_min_purchases: 10      # purchases in the training sample needed for an article to be "warm"
+
+catalog:
+  lookback_weeks: 4           # an article is recommendable if it sold in this many weeks before the cutoff
+
+customers:
+  few_shot_max_days: 2        # unseen customers with at most this many shopping days are "few-shot" 
