@@ -17,3 +17,6 @@ six
 
 # Configuration files
 pyyaml
+
+# Testing
+pytest

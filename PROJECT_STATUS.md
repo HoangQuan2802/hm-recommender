@@ -115,7 +115,12 @@
 
 ## Experiment Results
 
-No experiments have been executed.
+### Popularity baseline (validation week C, 72,019 queries)
+
+- Lookback chosen on validation: 1 week before the cutoff
+- Recall@10 0.0193, NDCG@10 0.0118, Hit Rate@10 0.0480, Recall@20 0.0306, NDCG@20 0.0153
+- Longer lookbacks are worse (13 weeks: Recall@10 0.0085)
+- Test week D has not been evaluated
 
 ## Existing Artifacts
 
