@@ -28,12 +28,12 @@
 
 - Dataset version: Kaggle competition files, downloaded 2026-12-15
 - Transaction count: 31,788,324 (2018-09-20 to 2020-09-22)
-- Selected customer count: Pending
-- Selected product count: Pending
-- Sampling strategy: Pending
+- Selected customer count: 20,000
+- Selected product count: about 9,800 warm articles (10 or more purchases in the sample)
+- Sampling strategy: Customer-level sample of 20,000 with at least 3 shopping days since 2020-03-02 (before 2020-09-02), selected by md5(customer_id + seed 42)
 - Prediction target: Distinct products bought on the first shopping date inside the evaluation window
-- Period A (retrieval training): before 2020-09-02 (start date pending)
-  - Internal early-stopping holdout: 2020-08-26 to 2020-09-01
+- Period A (retrieval training): 2020-03-02 to 2020-09-01
+- Internal early-stopping holdout: 2020-08-26 to 2020-09-01
 - Period B (ranker training): 2020-09-02 to 2020-09-08
 - Period C (validation): 2020-09-09 to 2020-09-15
 - Period D (final test): 2020-09-16 to 2020-09-22
@@ -54,6 +54,11 @@
 - Interaction density: 0.019%
 - Top 10% of articles account for 60.8% of sales
 - Per week in B/C/D: about 5,400-5,700 first-time customers and 670-1,020 first-time articles
+- Sample of 20,000 customers: about 407,000 transactions, 29,302 distinct articles
+- Warm article: 10 or more purchases in the training sample (9,824 articles, 85.0% of training transactions)
+- Share of week-C targets that are warm articles: 50.8% (the ceiling for a warm-only model like SASRec)
+- 25% of week-C targets were never bought by the sample in the training window
+- Warm threshold chosen before any model training and must not change after seeing results
 
 ## Implementation Progress
 
@@ -121,6 +126,7 @@ No trained model artifacts are available.
 - Evaluate warm-start and cold-start scenarios separately.
 - Prevent temporal and graph-based leakage.
 - Separate offline training from online inference.
+- Articles below the warm threshold are not discarded: they form the few-shot item cohort.
 
 ## Known Risks
 
