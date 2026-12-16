@@ -70,8 +70,8 @@
 ## Implementation Progress
 
 - [x] Phase 1: Dataset feasibility and EDA
-- Current phase: Phase 2 — Data Engineering and Temporal Splitting
-- [ ] Phase 3: SASRec
+- [x] Phase 2: Data engineering and temporal splitting
+- Current phase: Phase 3 — SASRec
 - [ ] Phase 4: GraphSAGE and cold-start training
 - [ ] Phase 5: FAISS and candidate fusion
 - [ ] Phase 6: Ranking features and XGBRanker
@@ -112,6 +112,7 @@
 - Index type: Initial proposal IndexFlatIP
 - SASRec retrieval depth: Initial proposal 100
 - GraphSAGE retrieval depth: Initial proposal 100
+- Planned after the full system works: benchmark ScaNN against FAISS
 
 ### XGBRanker
 
@@ -131,7 +132,10 @@
 
 ## Existing Artifacts
 
-No trained model artifacts are available.
+No trained model artifacts are available yet.
+
+Data artifacts in `data/processed/` (local only, rebuilt by the pipeline): Silver Parquet tables, customer sample,
+ID mappings, evaluation queries, SASRec sequences, graph edges, article features and encoder.
 
 ## Confirmed Technical Decisions
 
@@ -154,7 +158,8 @@ No trained model artifacts are available.
 - Customer features are computed per cutoff over a rolling 184-day window: purchase count, shopping days, days since last purchase, average price, has_history.
 - Profile features kept: age (with missing flag) and a newsletter flag; they are an undated snapshot (documented assumption).
 - Dropped: club_member_status (99.1% ACTIVE), FN and Active (duplicate the newsletter flag), postal_code.
-- To do in GraphSAGE training: compute behavior features from message-passing context only, so supervised target edges do not leak into node features.
+- Phase 2 complete. 29 tests cover metrics, sequences, graph edges, customer features and evaluation queries.
+- Data licensing: the public repo and Docker image contain only code, synthetic data and aggregate results; no H&M data, samples, images or re-mapped IDs.
 
 ## Known Risks
 
@@ -171,4 +176,4 @@ No trained model artifacts are available.
 
 ## Next Implementation Step
 
-Create the data configuration file and the customer sampling module, then build ID mappings, sequences, graph edges and features for each period.
+Install PyTorch with GPU support, then build the SASRec data loader, model and training loop.
