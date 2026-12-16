@@ -54,7 +54,7 @@ def build_sequences(con: duckdb.DuckDBPyConnection, config: DataConfig) -> pd.Da
             FROM transactions t
             JOIN customer_index c ON t.customer_id = c.customer_id
             JOIN sasrec_items s ON t.article_id = s.article_id
-            WHERE {period_a}
+            WHERE {period_a} 
         )
         SELECT
             customer_idx,
