@@ -89,6 +89,7 @@
 - Embedding dimension: Initial proposal 64
 - Maximum sequence length: Initial proposal 50
 - Transformer blocks: Initial proposal 2
+- Training sequences: 19,990 customers, 309,756 items, median length 12, 2.5% longer than 50
 
 ### GraphSAGE
 
@@ -139,6 +140,11 @@ No trained model artifacts are available.
 - Prevent temporal and graph-based leakage.
 - Separate offline training from online inference.
 - Articles below the warm threshold are not discarded: they form the few-shot item cohort.
+- SASRec sequences: Period A purchases of sample customers, warm articles only.
+- Same-day copies of one article are merged; repurchases on another day are kept.
+- Items bought on the same day are ordered by article_id (a modeling approximation, because the data has no time of day).
+- 73.8% of neighboring items in the sequences (before merging copies) were bought on the same day.
+- Planned experiment: after the baseline SASRec, train only on next-day targets and compare on validation week C.
 
 ## Known Risks
 
