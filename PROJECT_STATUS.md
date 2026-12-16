@@ -100,6 +100,9 @@
 - Decoder: Dot product
 - Training objective: Initial proposal BPR
 - Cold-start simulation: Pending detailed design
+- Training graph: Period A, 20,000 customers, 29,302 articles, 349,509 edges (stored customer -> article)
+- Median degree: customers 13, articles 4; 25.7% of articles have only one neighbor
+- Neighbor sampling: not planned (max degree 431); to be confirmed when training
 
 ### FAISS
 
