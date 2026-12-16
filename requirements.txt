@@ -23,3 +23,9 @@ pytest
 
 # Feature engineering
 scikit-learn
+
+# PyTorch with CUDA 13.0 for local GPU training.
+# Kept separate from requirements.txt because it comes from PyTorch's own package index,
+# and the Docker image will later use the smaller CPU build instead.
+--index-url https://download.pytorch.org/whl/cu130
+torch==2.14.1
