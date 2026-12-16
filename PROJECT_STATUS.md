@@ -103,6 +103,9 @@
 - Training graph: Period A, 20,000 customers, 29,302 articles, 349,509 edges (stored customer -> article)
 - Median degree: customers 13, articles 4; 25.7% of articles have only one neighbor
 - Neighbor sampling: not planned (max degree 431); to be confirmed when training
+- Article features: 11 categorical columns, one-hot (564 features), encoder fitted on the 29,302 training articles
+- Unseen categories encode as zeros (469 articles affected); text features not used yet
+- Planned experiment: add TF-IDF of product descriptions and compare on validation week C
 
 ### FAISS
 
