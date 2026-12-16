@@ -13,9 +13,9 @@ Rules (see notebooks/05_article_features.ipynb and PROJECT_STATUS.md):
 import argparse
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
-
+import duckdb
 import joblib
 import numpy as np
 import pandas as pd
@@ -97,6 +97,54 @@ def encode_articles(encoder: OneHotEncoder, articles: pd.DataFrame) -> csr_matri
         Sparse matrix of shape (number of articles, number of categories).
     """
     return encoder.transform(articles[list(ARTICLE_FEATURE_COLUMNS)]).tocsr()
+
+def build_customer_features(con: duckdb.DuckDBPyConnection, cutoff: date, lookback_days: int) -> pd.DataFrame:
+    """Describe customers using only information available before the cutoff.
+
+    Behaviour features come from purchases in the window before the cutoff. Profile
+    features (age, newsletter) have no timestamp in the source data; we assume they
+    were stable, which is a documented limitation.
+
+    Args:
+        con: DuckDB connection with the views ``transactions``, ``customers`` and
+            ``feature_customers`` (one ``customer_id`` column: who to describe).
+        cutoff: First day that must NOT be used.
+        lookback_days: Length of the history window in days.
+
+    Returns:
+        One row per requested customer, sorted by ``customer_id``. Customers without
+        purchases in the window get zero counts, ``has_history`` = 0 and missing
+        values for recency and price.
+    """
+    return con.execute(f"""
+        WITH history AS (
+            SELECT
+                t.customer_id,
+                COUNT(*)                                        AS n_purchases,
+                COUNT(DISTINCT t.t_dat)                         AS n_shopping_days,
+                DATE_DIFF('day', MAX(t.t_dat), DATE '{cutoff}') AS days_since_last,
+                AVG(t.price)                                    AS avg_price
+            FROM transactions t
+            SEMI JOIN feature_customers f ON t.customer_id = f.customer_id
+            WHERE t.t_dat >= DATE '{cutoff}' - INTERVAL {int(lookback_days)} DAY
+              AND t.t_dat <  DATE '{cutoff}'
+            GROUP BY t.customer_id
+        )
+        SELECT
+            f.customer_id,
+            COALESCE(h.n_purchases, 0)                  AS n_purchases,
+            COALESCE(h.n_shopping_days, 0)              AS n_shopping_days,
+            h.days_since_last,
+            h.avg_price,
+            CAST(h.customer_id IS NOT NULL AS INTEGER)  AS has_history,
+            c.age,
+            CAST(c.age IS NULL AS INTEGER)              AS age_missing,
+            CASE WHEN c.fashion_news_frequency IN ('Regularly', 'Monthly') THEN 1 ELSE 0 END AS receives_news
+        FROM feature_customers f
+        LEFT JOIN history h ON f.customer_id = h.customer_id
+        LEFT JOIN customers c ON f.customer_id = c.customer_id
+        ORDER BY f.customer_id
+    """).df()
 
 def save_article_features(processed_dir: Path = PROCESSED_DIR, force: bool = False) -> Path:
     """Fit the encoder, encode the whole catalog and save both.

@@ -151,6 +151,10 @@ No trained model artifacts are available.
 - Items bought on the same day are ordered by article_id (a modeling approximation, because the data has no time of day).
 - 73.8% of neighboring items in the sequences (before merging copies) were bought on the same day.
 - Planned experiment: after the baseline SASRec, train only on next-day targets and compare on validation week C.
+- Customer features are computed per cutoff over a rolling 184-day window: purchase count, shopping days, days since last purchase, average price, has_history.
+- Profile features kept: age (with missing flag) and a newsletter flag; they are an undated snapshot (documented assumption).
+- Dropped: club_member_status (99.1% ACTIVE), FN and Active (duplicate the newsletter flag), postal_code.
+- To do in GraphSAGE training: compute behavior features from message-passing context only, so supervised target edges do not leak into node features.
 
 ## Known Risks
 
