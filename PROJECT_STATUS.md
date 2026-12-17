@@ -85,7 +85,12 @@
 
 ### SASRec
 
-- Implementation: Pending
+- Implementation: PyTorch, trained by `python -m src.models.train_sasrec` (settings in configs/sasrec.yaml)
+- Chosen on the holdout only: dim 64, 2 blocks, 2 heads, dropout 0.2, lr 0.003, patience 10 (batch 256)
+- Early stopping metric: Recall@10 on new items (items the customer had not bought yet) on the holdout week
+- Holdout new-item Recall@10: about 0.019-0.020 vs 0.0117 for popularity (not comparable with week C)
+- Repurchase is weak (holdout 0.34 vs 0.84 for "repeat newest 10"): to be handled by a separate candidate source and a ranker feature
+- Final model is trained on the part of Period A before the holdout week (holdout is only about 3% of positions)
 - Embedding dimension: Initial proposal 64
 - Maximum sequence length: Initial proposal 50
 - Transformer blocks: Initial proposal 2
