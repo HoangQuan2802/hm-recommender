@@ -14,3 +14,4 @@ CONFIGS_DIR = PROJECT_ROOT / "configs"  # versioned YAML settings
 DATA_DIR = PROJECT_ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"              # Bronze: original CSV files, never modified
 PROCESSED_DIR = DATA_DIR / "processed"  # Silver: typed Parquet copies of the raw files
+ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"  # trained models, indexes, experiment outputs (never committed)

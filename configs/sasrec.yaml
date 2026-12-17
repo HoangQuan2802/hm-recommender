@@ -1,0 +1,18 @@
+# SASRec settings. Chosen on the early-stopping holdout (2020-08-26..09-01) only:
+# week C and week D were not used to pick any of these values.
+
+seed: 42
+
+model:
+  dim: 64          # size of every embedding vector
+  n_blocks: 2      # Transformer blocks
+  n_heads: 2       # attention heads per block (dim must be divisible by this)
+  dropout: 0.2     # share of values randomly zeroed while training
+  max_len: 50      # longest input sequence
+
+training:
+  batch_size: 256
+  learning_rate: 0.003
+  max_epochs: 100
+  patience: 10     # epochs without improvement before stopping
+  monitor: new_recall  # holdout score that picks the best epoch
