@@ -89,4 +89,15 @@ def test_changing_the_holdout_does_not_change_the_training_data():
     changed_train, _ = split_by_date(changed, HOLDOUT)
     assert [t.tolist() for t in changed_train] == [t.tolist() for t in original_train]
 
+def test_datasets_yield_tensors_of_the_expected_shape():
+    train, cases = split_by_date(SEQUENCES, HOLDOUT)
+    inputs, targets = NextItemDataset(train, max_len=4)[0]
+    assert inputs.tolist() == [0, 0, 0, 1]
+    assert targets.tolist() == [0, 0, 0, 2]
+
+    history, answer = HoldoutDataset(cases, n_items=13, max_len=4)[1]
+    assert history.tolist() == [0, 0, 0, 5]
+    assert answer.shape == (14,)  # item numbers 1..13 plus the padding position 0
+    assert answer.nonzero().flatten().tolist() == [6, 7]
+
     
