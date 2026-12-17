@@ -135,6 +135,15 @@
 - Longer lookbacks are worse (13 weeks: Recall@10 0.0085)
 - Test week D has not been evaluated
 
+### SASRec vs popularity (validation week C, 72,019 queries, SASRec with popularity fallback)
+
+- Recall@10 0.0246 (popularity 0.0193), NDCG@10 0.0192 (0.0118), Hit Rate@10 0.0452 (0.0480), Recall@20 0.0318 (0.0306)
+- Recall@10 by cohort (popularity -> SASRec): warm 0.0187 -> 0.0251, unseen few-shot 0.0218 -> 0.0340,
+  unseen rich-history 0.0189 -> 0.0238, new without history 0.0209 (fallback, unchanged)
+- 89.8% of queries have a SASRec list (a warm item in the history); the rest use popularity
+- SASRec serves customers outside the training sample, because it reads item sequences, not customer IDs
+- Test week D has not been evaluated
+
 ## Existing Artifacts
 
 No trained model artifacts are available yet.
