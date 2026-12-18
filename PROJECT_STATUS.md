@@ -8,7 +8,7 @@
 - Actual effort: 0 hours
 - Current phase: Phase 1 — Dataset Feasibility
 - Overall status: In progress
-- Current phase: Phase 5 — FAISS and candidate fusion
+- Current phase: Phase 6 — Ranking features and XGBRanker
 
 ## Agreed Architecture
 
@@ -74,7 +74,7 @@
 - [x] Phase 2: Data engineering and temporal splitting
 - [x] Phase 3: SASRec
 - [x] Phase 4: GraphSAGE and cold-start training
-- [ ] Phase 5: FAISS and candidate fusion
+- [x] Phase 5: FAISS and candidate fusion
 - [ ] Phase 6: Ranking features and XGBRanker
 - [ ] Phase 7: Evaluation and cold-start analysis
 - [ ] Phase 8: MLflow and artifact management
@@ -115,11 +115,14 @@
 - Planned experiment: add TF-IDF of product descriptions and compare
 - Planned experiment: add TF-IDF of product descriptions and compare on validation week C
 
-### FAISS
+### Candidate retrieval and fusion
 
-- Index type: Initial proposal IndexFlatIP
-- SASRec retrieval depth: Initial proposal 100
-- GraphSAGE retrieval depth: Initial proposal 100
+- FAISS IndexFlatIP (exact search), one index per model, holding only the articles on sale at the cutoff
+- Four sources, up to 100 articles each: SASRec (FAISS), GraphSAGE (FAISS), repurchase (DuckDB SQL), popularity (DuckDB SQL)
+- One code path for every cutoff: src/retrieval/generate.py
+- Union and deduplication in DuckDB; the candidate table keeps each source's rank, not its score
+- Baseline fusion: Weighted RRF, constant 60 (not tuned)
+- Weights chosen on 20,000 week-B queries (64 combinations): SASRec 1, GraphSAGE 0.5, repurchase 2, popularity 1
 - Planned after the full system works: benchmark ScaNN against FAISS
 
 ### XGBRanker
@@ -166,6 +169,18 @@
 - Conclusion: GraphSAGE alone does not beat popularity in any cohort and does not yet solve item cold start
 - Test week D has not been evaluated
 
+### Candidate sources and fusion (validation week C, 72,019 queries)
+
+- Repurchase alone: Recall@10 0.0407, NDCG@10 0.0316, Hit Rate@10 0.0682, Recall@20 0.0453
+- Candidate coverage with 100 per source (share of a query's targets, averaged): SASRec 0.0582, GraphSAGE 0.0606,
+  repurchase 0.0501, popularity 0.1001, union 0.1981 (291.6 candidates per query)
+- 0.198 is the ceiling for any ranker on these candidates
+- Weighted RRF, equal weights: Recall@10 0.0382, Recall@20 0.0533
+- Weighted RRF, weights from week B: Recall@10 0.0479, NDCG@10 0.0333, Hit Rate@10 0.0846, Recall@20 0.0603
+- On week B, repurchase + popularity alone reach 0.0451 against 0.0461 for the best combination: the two neural
+  models add little to Recall@10
+- Test week D has not been evaluated
+
 ## Existing Artifacts
 
 Trained models (local only): `artifacts/sasrec/` and `artifacts/graphsage/` (weights, settings, history, manifest).
@@ -197,7 +212,8 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
 - Phase 2 complete. 29 tests cover metrics, sequences, graph edges, customer features and evaluation queries.
 - Data licensing: the public repo and Docker image contain only code, synthetic data and aggregate results; no H&M data, samples, images or re-mapped IDs.
 - Report every model on its own; combining signals (e.g. popularity for cold-start users) belongs to the system layer.
-- 70 tests (Phases 1-4).
+- 85 tests (Phases 1-5).
+- Fusion weights and ranker are learned from week B; week C is used only to compare.
 
 ## Known Risks
 
@@ -214,5 +230,5 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
 
 ## Next Implementation Step
 
-Phase 5: build FAISS IndexFlatIP indexes for SASRec and GraphSAGE article vectors, add a repurchase candidate source,
-and combine the candidate lists.
+Phase 6: build ranking features for the week-B candidates (source ranks, customer and article behaviour, "already
+bought"), train XGBRanker and compare it with Weighted RRF on week C.
