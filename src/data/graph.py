@@ -15,7 +15,7 @@ Rules (see notebooks/04_graph_analysis.ipynb and PROJECT_STATUS.md):
 import argparse
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import duckdb
@@ -30,24 +30,31 @@ logger = logging.getLogger(__name__)
 EDGES_FILE = "graph_edges.parquet"
 GRAPH_MANIFEST_FILE = "graph_manifest.json"
 
-def build_edges(con: duckdb.DuckDBPyConnection, config: DataConfig) -> pd.DataFrame:
-    """Create the unique purchase edges of Period A.
+def build_edges(con: duckdb.DuckDBPyConnection, config: DataConfig, end: date | None = None) -> pd.DataFrame:
+    """Create the unique purchase edges from the history start up to an end date.
 
     Args:
         con: DuckDB connection with the views ``transactions``, ``customer_index``
             and ``article_index``.
         config: Validated data configuration.
+        end: First day that must NOT be used. Default: the training cutoff (all of
+            Period A). Early stopping passes the start of the holdout week instead.
 
     Returns:
         Table with ``customer_idx``, ``article_idx`` and ``n_days``, sorted by both indices.
+
+    Raises:
+        ValueError: If ``end`` is after the training cutoff.
     """
-    period_a = config.periods["retrieval_train"].sql_filter("t.t_dat")
+    end = end or config.train_cutoff
+    if end > config.train_cutoff:
+        raise ValueError("The graph must not use purchases after the training cutoff")
     return con.execute(f"""
         SELECT c.customer_idx, a.article_idx, COUNT(DISTINCT t.t_dat) AS n_days
         FROM transactions t
         JOIN customer_index c ON t.customer_id = c.customer_id
         JOIN article_index a ON t.article_id = a.article_id
-        WHERE {period_a}
+        WHERE t.t_dat >= DATE '{config.history_start}' AND t.t_dat < DATE '{end}'
         GROUP BY c.customer_idx, a.article_idx
         ORDER BY c.customer_idx, a.article_idx
     """).df()
