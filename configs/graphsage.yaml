@@ -1,0 +1,21 @@
+# GraphSAGE settings. Chosen on the early-stopping holdout (2020-08-26..09-01) only:
+# week C and week D were not used to pick any of these values.
+
+seed: 42
+
+model:
+  dim: 64            # size of every embedding vector
+  n_layers: 2        # message-passing layers
+  dropout: 0.2       # share of values randomly zeroed while training
+
+graph:
+  window_weeks: 8    # only purchases of the last weeks form the graph (fashion changes fast)
+
+training:
+  batch_size: 4096   # hidden target edges per step
+  learning_rate: 0.01
+  n_negatives: 2000  # random articles each target competes with
+  cold_customer_rate: 0.1  # share of customers whose edges are all removed in a step
+  cold_article_rate: 0.1   # same for articles
+  max_epochs: 100
+  patience: 10       # epochs without improvement of new-item recall before stopping

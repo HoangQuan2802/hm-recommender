@@ -163,6 +163,7 @@ def train_graphsage(
     learning_rate: float = 1e-2,
     cold_customer_rate: float = 0.1,
     cold_article_rate: float = 0.1,
+    n_negatives: int = 2000,
     max_epochs: int = 100,
     patience: int = 10,
 ) -> tuple[list[dict], int]:
@@ -180,6 +181,7 @@ def train_graphsage(
         learning_rate: Step size of the Adam optimizer.
         cold_customer_rate: Share of customers made cold at every step.
         cold_article_rate: Share of articles made cold at every step.
+        n_negatives: Random articles each target competes with in the loss.
         max_epochs: Upper limit on the number of epochs (about every edge is a target once per epoch).
         patience: Epochs without improvement of ``new_recall`` before stopping.
 
@@ -200,7 +202,9 @@ def train_graphsage(
             message_edges = drop_cold_nodes(
                 message_edges, len(customer_x), len(article_x), cold_customer_rate, cold_article_rate
             )
-            loss = sampled_softmax_loss(model, customer_x, article_x, message_edges, target_edges, negative_pool)
+            loss = sampled_softmax_loss(
+            model, customer_x, article_x, message_edges, target_edges, negative_pool, n_negatives
+            )
             optimizer.zero_grad()
             loss.backward()
             optimizer.step()
