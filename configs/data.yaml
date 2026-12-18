@@ -14,9 +14,9 @@ periods:
   retrieval_train:   {start: "2020-03-02", end: "2020-09-02"}
   # Last week of Period A, reserved for early stopping of the retrieval models.
   retrieval_holdout: {start: "2020-08-26", end: "2020-09-02"}
-  # Period B: out-of-sample candidates used to train the XGBRanker.
+  # Period B: out-of-sample candidates to train the XGBRanker and to choose the RRF weights.
   ranker:            {start: "2020-09-02", end: "2020-09-09"}
-  # Period C: choose settings (ranker config, RRF weights, retrieval depth).
+  # Period C: validation (compare models and system designs).
   validation:        {start: "2020-09-09", end: "2020-09-16"}
   # Period D: final test, used once.
   test:              {start: "2020-09-16", end: "2020-09-23"}

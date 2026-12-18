@@ -108,3 +108,86 @@ def coverage(con: duckdb.DuckDBPyConnection, targets: pd.DataFrame, source_names
     finally:
         con.unregister("coverage_targets")
     return pd.DataFrame(rows)
+
+def _top_k_sql(weights: Mapping[str, float], k: int, rrf_k: int) -> str:
+    """SQL that keeps the K best candidates of every query under Weighted RRF.
+
+    Returns rows of ``query_id``, ``article_id`` and ``position`` (1 = best).
+
+    Raises:
+        ValueError: If a weight is negative or a name is not a plain identifier.
+    """
+    if not weights or not all(n.isidentifier() and w >= 0 for n, w in weights.items()):
+        raise ValueError("weights need plain source names and values of at least 0")
+    score = " + ".join(f"COALESCE({float(w)} / ({int(rrf_k)} + {n}_rank), 0)" for n, w in weights.items())
+    return f"""
+        SELECT query_id, article_id, position
+        FROM (
+            SELECT query_id, article_id,
+                   ROW_NUMBER() OVER (PARTITION BY query_id ORDER BY {score} DESC, article_id) AS position
+            FROM {CANDIDATE_TABLE}
+        )
+        WHERE position <= {int(k)}
+    """
+
+
+def rank_fusion(
+    con: duckdb.DuckDBPyConnection, weights: Mapping[str, float], k: int = 10, rrf_k: int = 60
+) -> dict[str, list[str]]:
+    """Weighted Reciprocal Rank Fusion of the candidate table.
+
+    Score of an article = sum over the sources that proposed it of
+    ``weight / (rrf_k + rank)``. Only positions are used, never model scores.
+
+    Args:
+        con: Connection with the table ``candidates``.
+        weights: Source name to its weight; a source with weight 0 adds nothing.
+        k: Length of each list.
+        rrf_k: Smoothing constant; a larger value narrows the gap between rank 1 and rank 2.
+
+    Returns:
+        Query ID to the K best article IDs. Equal scores are ordered by article_id.
+
+    Raises:
+        ValueError: If a weight is negative or a name is not a plain identifier.
+    """
+    frame = con.execute(f"""
+        SELECT query_id, list(article_id ORDER BY position) AS articles
+        FROM ({_top_k_sql(weights, k, rrf_k)})
+        GROUP BY query_id
+    """).df()
+    return {row.query_id: list(row.articles) for row in frame.itertuples()}
+
+
+def fusion_recall(
+    con: duckdb.DuckDBPyConnection, targets: pd.DataFrame, weights: Mapping[str, float],
+    k: int = 10, rrf_k: int = 60,
+) -> float:
+    """Recall@K of Weighted RRF, computed entirely in DuckDB (fast enough to try many weights).
+
+    Gives the same number as scoring the lists of :func:`rank_fusion`.
+
+    Args:
+        con: Connection with the table ``candidates``.
+        targets: Table with ``query_id`` and ``article_id`` (what was really bought).
+        weights: Source name to its weight.
+        k: Length of each list.
+        rrf_k: Smoothing constant of RRF.
+
+    Returns:
+        Share of a query's targets found in its top K, averaged over all queries in ``targets``.
+    """
+    con.register("recall_targets", targets[["query_id", "article_id"]])
+    try:
+        return con.execute(f"""
+            WITH ranked AS ({_top_k_sql(weights, k, rrf_k)})
+            SELECT AVG(recall)
+            FROM (
+                SELECT t.query_id, COUNT(r.article_id) / COUNT(*) AS recall
+                FROM recall_targets t
+                LEFT JOIN ranked r ON t.query_id = r.query_id AND t.article_id = r.article_id
+                GROUP BY t.query_id
+            )
+        """).fetchall()[0][0]
+    finally:
+        con.unregister("recall_targets")
