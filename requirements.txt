@@ -26,3 +26,5 @@ scikit-learn
 
 # Graph neural networks (needs PyTorch installed first, see requirements-torch.txt)
 torch-geometric
+
+faiss-cpu==1.16.1
