@@ -8,6 +8,7 @@
 - Actual effort: 0 hours
 - Current phase: Phase 1 — Dataset Feasibility
 - Overall status: In progress
+- Current phase: Phase 5 — FAISS and candidate fusion
 
 ## Agreed Architecture
 
@@ -71,8 +72,8 @@
 
 - [x] Phase 1: Dataset feasibility and EDA
 - [x] Phase 2: Data engineering and temporal splitting
-- Current phase: Phase 3 — SASRec
-- [ ] Phase 4: GraphSAGE and cold-start training
+- [x] Phase 3: SASRec
+- [x] Phase 4: GraphSAGE and cold-start training
 - [ ] Phase 5: FAISS and candidate fusion
 - [ ] Phase 6: Ranking features and XGBRanker
 - [ ] Phase 7: Evaluation and cold-start analysis
@@ -86,30 +87,32 @@
 ### SASRec
 
 - Implementation: PyTorch, trained by `python -m src.models.train_sasrec` (settings in configs/sasrec.yaml)
-- Chosen on the holdout only: dim 64, 2 blocks, 2 heads, dropout 0.2, lr 0.003, patience 10 (batch 256)
+- Chosen on the holdout only: dim 64, 2 blocks, 2 heads, dropout 0.2, lr 0.003, patience 10 (batch 256),  max length 50
 - Early stopping metric: Recall@10 on new items (items the customer had not bought yet) on the holdout week
 - Holdout new-item Recall@10: about 0.019-0.020 vs 0.0117 for popularity (not comparable with week C)
 - Repurchase is weak (holdout 0.34 vs 0.84 for "repeat newest 10"): to be handled by a separate candidate source and a ranker feature
 - Final model is trained on the part of Period A before the holdout week (holdout is only about 3% of positions)
-- Embedding dimension: Initial proposal 64
-- Maximum sequence length: Initial proposal 50
-- Transformer blocks: Initial proposal 2
 - Training sequences: 19,990 customers, 309,756 items, median length 12, 2.5% longer than 50
 
 ### GraphSAGE
 
-- Implementation: PyTorch Geometric
-- Number of layers: Initial proposal 2
-- Aggregation: Mean
-- Embedding dimension: Initial proposal 64
-- Decoder: Dot product
-- Training objective: Initial proposal BPR
-- Cold-start simulation: Pending detailed design
-- Training graph: Period A, 20,000 customers, 29,302 articles, 349,509 edges (stored customer -> article)
-- Median degree: customers 13, articles 4; 25.7% of articles have only one neighbor
-- Neighbor sampling: not planned (max degree 431); to be confirmed when training
-- Article features: 11 categorical columns, one-hot (564 features), encoder fitted on the 29,302 training articles
-- Unseen categories encode as zeros (469 articles affected); text features not used yet
+- Implementation: PyTorch Geometric, trained by `python -m src.models.train_graphsage` (settings in configs/graphsage.yaml)
+- Architecture: bipartite customer-article graph, two-directional mean SAGEConv, 2 layers, dim 64, dropout 0.2, dot product
+- Customer features: profile only (standardised age, age-missing flag, newsletter flag). Purchase counts and recency are
+  left out on purpose (they leak the target); they are reserved for XGBRanker
+- Article features: 11 categorical columns, one-hot (564 features), encoder fitted on the 29,302 training articles;
+  unseen categories encode as zeros (469 articles affected); text features not used yet
+- Graph: purchases of the last 8 weeks only (106,349 edges at the holdout cutoff, 99,948 at the week-C cutoff)
+- Training objective: sampled softmax with 2,000 random negatives (replaced BPR); batch 4096, lr 0.01, patience 10
+- Leakage control: target edges are hidden from message passing
+- Cold-start simulation: in every step 10% of customers and 10% of articles lose all their edges
+- Early stopping: new-item Recall@10 on the holdout week (3,815 customers)
+- Tuned on the holdout: loss and graph window. Not tuned: dim, layers, dropout, cold rates
+- Inference is inductive: article vectors come from the sample graph, any customer is embedded from profile and
+  recent purchases
+- Runs are not bit-identical on GPU (non-deterministic neighbor aggregation), so the saved model is the reference
+- Neighbor sampling: not used
+- Planned experiment: add TF-IDF of product descriptions and compare
 - Planned experiment: add TF-IDF of product descriptions and compare on validation week C
 
 ### FAISS
@@ -143,10 +146,29 @@
 - 89.8% of queries have a SASRec list (a warm item in the history); the rest use popularity
 - SASRec serves customers outside the training sample, because it reads item sequences, not customer IDs
 - Test week D has not been evaluated
+- To do: also report SASRec alone on the queries it covers, to compare with GraphSAGE alone
+
+### GraphSAGE model selection (holdout week)
+
+- Saved model (best epoch 39): Recall@10 0.0180, new-item 0.0132; popularity on the same customers 0.0188 / 0.0178
+- Exploratory runs, mean of 3 seeds, new-item Recall@10 (run outside the repository):
+  softmax 25 weeks 0.0064, 8 weeks 0.0122, 4 weeks 0.0124; BPR 8 weeks 0.0113
+- Adding a popularity score to GraphSAGE reached about 0.023. Rejected for model evaluation, so that each model's own
+  performance stays visible; kept as a system-level option for cold-start and few-shot customers
+
+### GraphSAGE alone vs popularity (validation week C, 72,019 queries, no fallback)
+
+- Recall@10 0.0133 (popularity 0.0193), NDCG@10 0.0080 (0.0118), Hit Rate@10 0.0288 (0.0480), Recall@20 0.0223 (0.0306)
+- Recall@10 by cohort (popularity / GraphSAGE): warm 0.0187 / 0.0144, unseen few-shot 0.0218 / 0.0185,
+  unseen rich-history 0.0189 / 0.0130, new without history 0.0209 / 0.0104
+- Customers with purchases in the 8-week window: 0.0154; without: 0.0099
+- Targets on articles with no edge in the graph: 29,093 pairs, 65 found in the top 20
+- Conclusion: GraphSAGE alone does not beat popularity in any cohort and does not yet solve item cold start
+- Test week D has not been evaluated
 
 ## Existing Artifacts
 
-No trained model artifacts are available yet.
+Trained models (local only): `artifacts/sasrec/` and `artifacts/graphsage/` (weights, settings, history, manifest).
 
 Data artifacts in `data/processed/` (local only, rebuilt by the pipeline): Silver Parquet tables, customer sample,
 ID mappings, evaluation queries, SASRec sequences, graph edges, article features and encoder.
@@ -174,6 +196,8 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
 - Dropped: club_member_status (99.1% ACTIVE), FN and Active (duplicate the newsletter flag), postal_code.
 - Phase 2 complete. 29 tests cover metrics, sequences, graph edges, customer features and evaluation queries.
 - Data licensing: the public repo and Docker image contain only code, synthetic data and aggregate results; no H&M data, samples, images or re-mapped IDs.
+- Report every model on its own; combining signals (e.g. popularity for cold-start users) belongs to the system layer.
+- 70 tests (Phases 1-4).
 
 ## Known Risks
 
@@ -190,4 +214,5 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
 
 ## Next Implementation Step
 
-Install PyTorch with GPU support, then build the SASRec data loader, model and training loop.
+Phase 5: build FAISS IndexFlatIP indexes for SASRec and GraphSAGE article vectors, add a repurchase candidate source,
+and combine the candidate lists.
