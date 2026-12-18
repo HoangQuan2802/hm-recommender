@@ -118,3 +118,31 @@ def recommend(
         for customer, top in zip(chunk, scores.topk(k, dim=1).indices.cpu().tolist()):
             result[customer] = top
     return result
+
+@torch.no_grad()
+def encode_histories(
+    model: SASRec, histories: dict[str, np.ndarray], device: torch.device, batch_size: int = 512
+) -> tuple[list[str], np.ndarray]:
+    """Turn each customer's history into one query vector.
+
+    The vector is the model output at the newest item; its dot product with an item
+    embedding is the score that :func:`recommend` ranks by.
+
+    Args:
+        model: Trained model (put into evaluation mode here).
+        histories: Output of :func:`build_query_histories`.
+        device: Device the model lives on.
+        batch_size: Customers encoded at once.
+
+    Returns:
+        Customer IDs and their vectors, shape (n_customers, dim), in the same order.
+    """
+    model.eval()
+    max_len = model.position_embedding.num_embeddings
+    customers = [c for c, items in histories.items() if len(items) > 0]
+    vectors = []
+    for start in range(0, len(customers), batch_size):
+        chunk = customers[start:start + batch_size]
+        batch = torch.from_numpy(np.stack([pad_left(histories[c], max_len) for c in chunk])).to(device)
+        vectors.append(model(batch)[:, -1].cpu().numpy())
+    return customers, np.concatenate(vectors)

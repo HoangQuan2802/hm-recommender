@@ -1,0 +1,1 @@
+"""Candidate retrieval: nearest-neighbour search over article vectors."""
