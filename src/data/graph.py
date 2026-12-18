@@ -30,7 +30,9 @@ logger = logging.getLogger(__name__)
 EDGES_FILE = "graph_edges.parquet"
 GRAPH_MANIFEST_FILE = "graph_manifest.json"
 
-def build_edges(con: duckdb.DuckDBPyConnection, config: DataConfig, end: date | None = None) -> pd.DataFrame:
+def build_edges(
+    con: duckdb.DuckDBPyConnection, config: DataConfig, end: date | None = None, start: date | None = None
+) -> pd.DataFrame:  
     """Create the unique purchase edges from the history start up to an end date.
 
     Args:
@@ -39,6 +41,8 @@ def build_edges(con: duckdb.DuckDBPyConnection, config: DataConfig, end: date | 
         config: Validated data configuration.
         end: First day that must NOT be used. Default: the training cutoff (all of
             Period A). Early stopping passes the start of the holdout week instead.
+        start: First day to use. Default: the history start. A later day gives a
+        graph of recent purchases only.
 
     Returns:
         Table with ``customer_idx``, ``article_idx`` and ``n_days``, sorted by both indices.
@@ -47,6 +51,7 @@ def build_edges(con: duckdb.DuckDBPyConnection, config: DataConfig, end: date | 
         ValueError: If ``end`` is after the training cutoff.
     """
     end = end or config.train_cutoff
+    start = start or config.history_start
     if end > config.train_cutoff:
         raise ValueError("The graph must not use purchases after the training cutoff")
     return con.execute(f"""
@@ -54,7 +59,7 @@ def build_edges(con: duckdb.DuckDBPyConnection, config: DataConfig, end: date | 
         FROM transactions t
         JOIN customer_index c ON t.customer_id = c.customer_id
         JOIN article_index a ON t.article_id = a.article_id
-        WHERE t.t_dat >= DATE '{config.history_start}' AND t.t_dat < DATE '{end}'
+        WHERE t.t_dat >= DATE '{start}' AND t.t_dat < DATE '{end}'
         GROUP BY c.customer_idx, a.article_idx
         ORDER BY c.customer_idx, a.article_idx
     """).df()

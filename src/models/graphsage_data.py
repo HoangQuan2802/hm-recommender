@@ -8,7 +8,10 @@ Input:  a DuckDB connection with the views ``transactions``, ``customer_index``,
 Output: (edges before the holdout, holdout targets).
 """
 
+from datetime import date, timedelta
+
 import duckdb
+import numpy as np
 import pandas as pd
 
 from src.data.graph import build_edges
@@ -52,3 +55,25 @@ def holdout_split(con: duckdb.DuckDBPyConnection, config: DataConfig) -> tuple[p
     finally:
         con.unregister("edges_before_holdout")
     return edges, targets
+
+def article_catalog(con: duckdb.DuckDBPyConnection, cutoff: date, lookback_weeks: int, n_articles: int) -> np.ndarray:
+    """Mark the articles that were on sale shortly before the cutoff (over all customers).
+
+    Args:
+        con: Connection with the views ``transactions`` and ``article_index``.
+        cutoff: First day that must NOT be used.
+        lookback_weeks: An article counts as available if it sold in this many weeks before the cutoff.
+        n_articles: Number of article indices.
+
+    Returns:
+        Boolean array of length ``n_articles``.
+    """
+    start = cutoff - timedelta(weeks=lookback_weeks)
+    sold = con.execute(f"""
+        SELECT DISTINCT a.article_idx
+        FROM transactions t JOIN article_index a ON t.article_id = a.article_id
+        WHERE t.t_dat >= DATE '{start}' AND t.t_dat < DATE '{cutoff}'
+    """).df()["article_idx"].to_numpy()
+    mask = np.zeros(n_articles, dtype=bool)
+    mask[sold] = True
+    return mask
