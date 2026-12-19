@@ -7,7 +7,7 @@
 - Target effort: 37 hours
 - Actual effort: 0 hours
 - Overall status: In progress
-- Current phase: Phase 8 — MLflow and artifact management
+- Current phase: Phase 9 — FastAPI and Docker
 
 ## Agreed Architecture
 
@@ -76,7 +76,7 @@
 - [x] Phase 5: FAISS and candidate fusion
 - [x] Phase 6: Ranking features and XGBRanker
 - [x] Phase 7: Evaluation and cold-start analysis
-- [ ] Phase 8: MLflow and artifact management
+- [x] Phase 8: MLflow and artifact management
 - [ ] Phase 9: FastAPI and Docker
 - [ ] Phase 10: Testing and CI/CD
 - [ ] Phase 11: Documentation and release
@@ -281,6 +281,15 @@ Trained models (local only): `artifacts/sasrec/`, `artifacts/graphsage/` and `ar
 Data artifacts in `data/processed/` (local only, rebuilt by the pipeline): Silver Parquet tables, customer sample,
 ID mappings, evaluation queries, SASRec sequences, graph edges, article features and encoder.
 
+### Experiment tracking (MLflow 3.18.2, local only)
+
+- `python -m src.tracking.log_models`: one run per trained model (settings, results, learning curve, model files),
+  recorded after training without retraining; a model is identified by the SHA-256 of its file
+- `python -m src.tracking.log_evaluations`: one run per system and week, copied from reports/*.json
+- Storage: `mlflow.db` (SQLite) and `mlruns/`, both ignored by git
+- UI: `python -m mlflow ui --backend-store-uri sqlite:///mlflow.db`
+- Not used: model registry and remote tracking server
+
 ## Confirmed Technical Decisions
 
 - Do not implement a standalone Content-Based Recommendation Engine.
@@ -305,7 +314,7 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
 - Phase 2 complete. 29 tests cover metrics, sequences, graph edges, customer features and evaluation queries.
 - Data licensing: the public repo and Docker image contain only code, synthetic data and aggregate results; no H&M data, samples, images or re-mapped IDs.
 - Report every model on its own; combining signals (e.g. popularity for cold-start users) belongs to the system layer.
-- 121 tests (Phases 1-7).
+- 131 tests (Phases 1-8).
 - System frozen after the week-C comparison: no model, weight or feature changes before or after week D.
 - Fusion weights and ranker are learned from week B; week C is used only to compare.
 
@@ -323,4 +332,4 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
 - A random customer sample yields too few cold-start evaluation queries.
 
 ## Next Implementation Step
-Phase 8: track experiments and artifacts with MLflow.
+Phase 9: serve recommendations with FastAPI and package the service with Docker.
