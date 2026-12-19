@@ -6,7 +6,6 @@
 - Dataset: H&M Personalized Fashion Recommendations
 - Target effort: 37 hours
 - Actual effort: 0 hours
-- Current phase: Phase 1 — Dataset Feasibility
 - Overall status: In progress
 - Current phase: Phase 6 — Ranking features and XGBRanker
 
