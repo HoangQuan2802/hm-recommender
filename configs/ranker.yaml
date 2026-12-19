@@ -1,0 +1,18 @@
+# XGBRanker settings. The ranker learns from week B only; week C is used to compare.
+# These are sensible starting values, not tuned, except early_stopping_rounds.
+
+seed: 42
+
+data:
+  n_queries: 20000          # week-B queries drawn at random (the same draw as for the fusion weights)
+  depth: 100                # candidates asked from every source
+  validation_share: 0.2     # week-B queries used only to decide when to stop
+
+model:
+  n_estimators: 1000        # upper limit on the number of trees
+  learning_rate: 0.05
+  max_depth: 6
+  min_child_weight: 5
+  subsample: 0.8            # share of rows each tree sees
+  colsample_bytree: 0.8     # share of features each tree sees
+  early_stopping_rounds: 200  # 50 stopped on noise: 34 to 221 trees across seeds
