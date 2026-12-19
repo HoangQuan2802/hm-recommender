@@ -7,7 +7,7 @@
 - Target effort: 37 hours
 - Actual effort: 0 hours
 - Overall status: In progress
-- Current phase: Phase 7 — Evaluation and cold-start analysis
+- Current phase: Phase 8 — MLflow and artifact management
 
 ## Agreed Architecture
 
@@ -75,7 +75,7 @@
 - [x] Phase 4: GraphSAGE and cold-start training
 - [x] Phase 5: FAISS and candidate fusion
 - [x] Phase 6: Ranking features and XGBRanker
-- [ ] Phase 7: Evaluation and cold-start analysis
+- [x] Phase 7: Evaluation and cold-start analysis
 - [ ] Phase 8: MLflow and artifact management
 - [ ] Phase 9: FastAPI and Docker
 - [ ] Phase 10: Testing and CI/CD
@@ -183,7 +183,7 @@
 - Weighted RRF, weights from week B: Recall@10 0.0479, NDCG@10 0.0333, Hit Rate@10 0.0846, Recall@20 0.0603
 - On week B, repurchase + popularity alone reach 0.0451 against 0.0461 for the best combination: the two neural
   models add little to Recall@10
-- Test week D has not been evaluated
+- Week D: see "Final test" below
 
 ### XGBRanker vs Weighted RRF (validation week C, 72,019 queries)
 
@@ -247,6 +247,32 @@ Candidates: articles first sold in the week; queries: customers who bought one. 
 - Diversity re-ranking (limit colour variants of one product in the top 10)
 - Adding launch-list articles to the served candidates
 - Popularity by age group or onboarding preferences for new customers
+- Serve customers without history with popularity instead of the ranker (to be validated on new data)
+
+### Final test: week D (68,984 queries, scored once after freezing)
+
+Produced by `python -m src.evaluation.compare --period test --final`; full table in reports/evaluation_test.json.
+
+| System | Recall@10 | NDCG@10 | Hit Rate@10 | Recall@20 |
+|---|---|---|---|---|
+| Popularity | 0.0226 | 0.0144 | 0.0522 | 0.0384 |
+| SASRec alone | 0.0200 | 0.0161 | 0.0368 | 0.0252 |
+| GraphSAGE alone | 0.0122 | 0.0071 | 0.0271 | 0.0208 |
+| Repurchase | 0.0409 | 0.0316 | 0.0681 | 0.0459 |
+| Weighted RRF | 0.0479 | 0.0327 | 0.0839 | 0.0611 |
+| XGBRanker | 0.0619 | 0.0452 | 0.1143 | 0.0816 |
+
+| Recall@10 by user cohort | Queries | Popularity | Weighted RRF | XGBRanker |
+|---|---|---|---|---|
+| Warm | 2,758 | 0.0237 | 0.0439 | 0.0651 |
+| Unseen few-shot | 6,373 | 0.0230 | 0.0576 | 0.0636 |
+| Unseen rich-history | 54,281 | 0.0225 | 0.0493 | 0.0661 |
+| New without history | 5,572 | 0.0218 | 0.0256 | 0.0179 |
+
+- The full system keeps its level from validation (Recall@10 0.0613 on week C, 0.0619 on week D)
+- Known weakness: for customers without history XGBRanker is below popularity and Weighted RRF on week D
+  (it was above popularity on week C). Not changed, because week D is used up
+- Item cold start was analysed on week C only
 
 ## Existing Artifacts
 
@@ -297,5 +323,4 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
 - A random customer sample yields too few cold-start evaluation queries.
 
 ## Next Implementation Step
-
-Phase 7: run the final evaluation on week D exactly once (`python -m src.evaluation.compare --period test --final`).
+Phase 8: track experiments and artifacts with MLflow.
