@@ -7,7 +7,7 @@
 - Target effort: 37 hours
 - Actual effort: 0 hours
 - Overall status: In progress
-- Current phase: Phase 6 — Ranking features and XGBRanker
+- Current phase: Phase 7 — Evaluation and cold-start analysis
 
 ## Agreed Architecture
 
@@ -74,7 +74,7 @@
 - [x] Phase 3: SASRec
 - [x] Phase 4: GraphSAGE and cold-start training
 - [x] Phase 5: FAISS and candidate fusion
-- [ ] Phase 6: Ranking features and XGBRanker
+- [x] Phase 6: Ranking features and XGBRanker
 - [ ] Phase 7: Evaluation and cold-start analysis
 - [ ] Phase 8: MLflow and artifact management
 - [ ] Phase 9: FastAPI and Docker
@@ -126,10 +126,16 @@
 
 ### XGBRanker
 
-- Objective: Initial proposal rank:ndcg
-- Ranking features: Pending
-- Training query definition: Pending
-- Hyperparameters: Pending
+- Trained by `python -m src.ranking.train_ranker` (settings in configs/ranker.yaml)
+- Objective rank:ndcg, early stopping on NDCG@10 with patience 200, learning rate 0.05, depth 6 (not tuned)
+- Training data: 20,000 week-B queries, up to 100 candidates per source; queries without a bought candidate are
+  dropped (7,660 remain, 20% of them used only for early stopping)
+- 32 features: source ranks (5), article popularity, age, price and category (13), customer behaviour and profile (8),
+  customer x article history (6)
+- Early stopping at patience 50 was unstable (34 to 221 trees across seeds); patience 200 was chosen after looking at
+  week C, so week-C numbers may be slightly optimistic
+- Saved model: 387 trees, validation NDCG@10 0.154 (week B, not comparable with week C)
+- Candidates are not bit-identical between runs (GPU), so the saved model is the reference
 
 ## Experiment Results
 
@@ -180,9 +186,19 @@
   models add little to Recall@10
 - Test week D has not been evaluated
 
+### XGBRanker vs Weighted RRF (validation week C, 72,019 queries)
+
+- XGBRanker: Recall@10 0.0612, NDCG@10 0.0448, Hit Rate@10 0.1129, Recall@20 0.0800
+- Weighted RRF: Recall@10 0.0479, NDCG@10 0.0333, Hit Rate@10 0.0846, Recall@20 0.0603
+- Recall@10 by cohort (RRF -> XGBRanker): warm 0.0484 -> 0.0662, unseen few-shot 0.0589 -> 0.0652,
+  unseen rich-history 0.0490 -> 0.0640, new without history 0.0224 -> 0.0230
+- Most important features: days since the article was bought, purchases of the same product, repurchase rank
+- Scores come from the notebook run of the ranker; the saved model is scored again in Phase 7
+- Test week D has not been evaluated
+
 ## Existing Artifacts
 
-Trained models (local only): `artifacts/sasrec/` and `artifacts/graphsage/` (weights, settings, history, manifest).
+Trained models (local only): `artifacts/sasrec/`, `artifacts/graphsage/` and `artifacts/ranker/`.
 
 Data artifacts in `data/processed/` (local only, rebuilt by the pipeline): Silver Parquet tables, customer sample,
 ID mappings, evaluation queries, SASRec sequences, graph edges, article features and encoder.
@@ -211,7 +227,7 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
 - Phase 2 complete. 29 tests cover metrics, sequences, graph edges, customer features and evaluation queries.
 - Data licensing: the public repo and Docker image contain only code, synthetic data and aggregate results; no H&M data, samples, images or re-mapped IDs.
 - Report every model on its own; combining signals (e.g. popularity for cold-start users) belongs to the system layer.
-- 85 tests (Phases 1-5).
+- 113 tests (Phases 1-6).
 - Fusion weights and ranker are learned from week B; week C is used only to compare.
 
 ## Known Risks
@@ -229,5 +245,5 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
 
 ## Next Implementation Step
 
-Phase 6: build ranking features for the week-B candidates (source ranks, customer and article behaviour, "already
-bought"), train XGBRanker and compare it with Weighted RRF on week C.
+Phase 7: one comparison table of every model and the full system on week C by cohort (users and items), SASRec alone
+on the queries it covers, then a single final evaluation on week D.
