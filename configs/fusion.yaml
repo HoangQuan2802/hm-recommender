@@ -1,0 +1,7 @@
+# Weighted Reciprocal Rank Fusion. Weights chosen on 20,000 week-B queries (64 combinations).
+rrf_k: 60          # smoothing constant, not tuned
+weights:
+  sasrec: 1.0
+  graphsage: 0.5
+  repurchase: 2.0
+  popularity: 1.0
