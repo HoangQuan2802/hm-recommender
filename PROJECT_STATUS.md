@@ -144,7 +144,7 @@
 - Lookback chosen on validation: 1 week before the cutoff
 - Recall@10 0.0193, NDCG@10 0.0118, Hit Rate@10 0.0480, Recall@20 0.0306, NDCG@20 0.0153
 - Longer lookbacks are worse (13 weeks: Recall@10 0.0085)
-- Test week D has not been evaluated
+- Week D: see "Final test" below
 
 ### SASRec vs popularity (validation week C, 72,019 queries, SASRec with popularity fallback)
 
@@ -153,7 +153,7 @@
   unseen rich-history 0.0189 -> 0.0238, new without history 0.0209 (fallback, unchanged)
 - 89.8% of queries have a SASRec list (a warm item in the history); the rest use popularity
 - SASRec serves customers outside the training sample, because it reads item sequences, not customer IDs
-- Test week D has not been evaluated
+- Week D: see "Final test" below
 
 ### GraphSAGE model selection (holdout week)
 
@@ -171,7 +171,7 @@
 - Customers with purchases in the 8-week window: 0.0154; without: 0.0099
 - Targets on articles with no edge in the graph: 29,093 pairs, 65 found in the top 20
 - Conclusion: GraphSAGE alone does not beat popularity in any cohort and does not yet solve item cold start
-- Test week D has not been evaluated
+- Week D: see "Final test" below
 
 ### Candidate sources and fusion (validation week C, 72,019 queries)
 
