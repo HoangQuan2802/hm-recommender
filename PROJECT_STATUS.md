@@ -17,7 +17,7 @@
 - Candidate generation: Candidate union and deduplication
 - Hybrid baseline: Weighted Reciprocal Rank Fusion
 - Final ranking: XGBRanker
-- Business re-ranking: Eligibility and basic diversity
+- Business re-ranking: Eligibility (catalog filter inside every source); diversity is future work
 - Cold-start fallback: Popularity
 - Experiment tracking: MLflow
 - Model serving: FastAPI
@@ -154,7 +154,6 @@
 - 89.8% of queries have a SASRec list (a warm item in the history); the rest use popularity
 - SASRec serves customers outside the training sample, because it reads item sequences, not customer IDs
 - Test week D has not been evaluated
-- To do: also report SASRec alone on the queries it covers, to compare with GraphSAGE alone
 
 ### GraphSAGE model selection (holdout week)
 
@@ -193,8 +192,61 @@
 - Recall@10 by cohort (RRF -> XGBRanker): warm 0.0484 -> 0.0662, unseen few-shot 0.0589 -> 0.0652,
   unseen rich-history 0.0490 -> 0.0640, new without history 0.0224 -> 0.0230
 - Most important features: days since the article was bought, purchases of the same product, repurchase rank
-- Scores come from the notebook run of the ranker; the saved model is scored again in Phase 7
+- Scores above come from the notebook run of the ranker; the saved model is scored in the Phase 7 comparison below
 - Test week D has not been evaluated
+
+### Phase 7: all systems on validation week C (72,019 queries, saved models)
+
+Produced by `python -m src.evaluation.compare`; full table in reports/evaluation_validation.json.
+
+| System | Recall@10 | NDCG@10 | Hit Rate@10 | Recall@20 |
+|---|---|---|---|---|
+| Popularity | 0.0193 | 0.0118 | 0.0480 | 0.0306 |
+| SASRec alone | 0.0224 | 0.0179 | 0.0402 | 0.0286 |
+| GraphSAGE alone | 0.0133 | 0.0080 | 0.0288 | 0.0223 |
+| Repurchase | 0.0407 | 0.0316 | 0.0682 | 0.0453 |
+| Weighted RRF | 0.0479 | 0.0333 | 0.0846 | 0.0603 |
+| XGBRanker | 0.0613 | 0.0448 | 0.1129 | 0.0797 |
+
+- SASRec alone on the queries it covers (64,641): Recall@10 0.0249
+- XGBRanker Recall@10 by user cohort: warm 0.0650, unseen few-shot 0.0661, unseen rich-history 0.0641,
+  new without history 0.0239 (popularity 0.0209, GraphSAGE 0.0104)
+- The zero-information cohort (profile masked) was not evaluated separately
+
+### Phase 7: item cold start (week C, notebooks/15_item_cold_start.ipynb)
+
+Item groups use only information before the cutoff. "Found" = share of all bought (query, article) pairs in the top 10.
+
+| Item group | Share of targets | SASRec | GraphSAGE | Repurchase | Popularity | RRF | XGBRanker |
+|---|---|---|---|---|---|---|---|
+| Warm | 53.70% | 2.81% | 1.89% | 3.75% | 3.09% | 4.94% | 6.82% |
+| Few-shot | 23.89% | 0.00% | 0.12% | 2.30% | 0.24% | 2.11% | 2.43% |
+| Unseen by sample | 17.72% | 0.00% | 0.11% | 1.31% | 0.00% | 1.20% | 1.81% |
+| New | 4.69% | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% |
+
+- New articles score 0 by design: the catalog only holds articles sold in the previous 4 weeks
+- Cold items in the catalog are found mostly through repurchase
+
+#### New articles only, given a launch list (separate experiment, not part of the system)
+
+Candidates: articles first sold in the week; queries: customers who bought one. GraphSAGE uses article attributes only.
+
+| Recall@10 | Week C | Week B |
+|---|---|---|
+| GraphSAGE | 0.0606 | 0.0480 |
+| GraphSAGE, customer vectors shuffled | 0.0308 | 0.0212 |
+| New colours of recent best sellers (no model) | 0.0365 | 0.0656 |
+| Random | 0.0097 | 0.0106 |
+
+- GraphSAGE is well above random and shows real personalisation in both weeks
+- It beats the simple rule on week C but loses on week B (week B was run outside the repository)
+- Assumption: the list of launched articles is known in advance; purchases of that week are never used as input
+
+### Future work
+
+- Diversity re-ranking (limit colour variants of one product in the top 10)
+- Adding launch-list articles to the served candidates
+- Popularity by age group or onboarding preferences for new customers
 
 ## Existing Artifacts
 
@@ -227,7 +279,8 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
 - Phase 2 complete. 29 tests cover metrics, sequences, graph edges, customer features and evaluation queries.
 - Data licensing: the public repo and Docker image contain only code, synthetic data and aggregate results; no H&M data, samples, images or re-mapped IDs.
 - Report every model on its own; combining signals (e.g. popularity for cold-start users) belongs to the system layer.
-- 113 tests (Phases 1-6).
+- 121 tests (Phases 1-7).
+- System frozen after the week-C comparison: no model, weight or feature changes before or after week D.
 - Fusion weights and ranker are learned from week B; week C is used only to compare.
 
 ## Known Risks
@@ -245,5 +298,4 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
 
 ## Next Implementation Step
 
-Phase 7: one comparison table of every model and the full system on week C by cohort (users and items), SASRec alone
-on the queries it covers, then a single final evaluation on week D.
+Phase 7: run the final evaluation on week D exactly once (`python -m src.evaluation.compare --period test --final`).
