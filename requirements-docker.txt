@@ -1,0 +1,19 @@
+# Libraries of the Docker image: only what building and serving the demo needs.
+# Pinned to the versions the project was tested with.
+# PyTorch is installed separately in the Dockerfile (CPU build).
+
+pandas==3.1.2
+numpy==2.4.6
+pyarrow==26.0.1
+duckdb==2.0.1
+pyyaml==6.0.4
+scikit-learn==1.9.1
+scipy==1.17.1
+joblib==1.6.0
+torch-geometric==2.8.1
+faiss-cpu==1.16.1
+# Same code as "xgboost", without the large GPU libraries.
+xgboost-cpu==3.2.0
+fastapi==0.168.3
+pydantic==2.14.4
+uvicorn==0.58.0

@@ -1,0 +1,7 @@
+# Allow-list: nothing enters the image unless it is named here, so data, models
+# and credentials cannot get in by accident.
+*
+!requirements-docker.txt
+!configs
+!src
+**/__pycache__
