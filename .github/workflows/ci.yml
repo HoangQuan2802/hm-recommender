@@ -1,0 +1,33 @@
+# Run the tests on every push to main and on every pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The workflow only needs to read the code.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          # Keep downloaded packages between runs, so later runs are faster.
+          cache: pip
+          cache-dependency-path: requirements-*.txt
+
+      - name: Install PyTorch (CPU build)
+        run: pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install the other libraries
+        run: pip install -r requirements-ci.txt
+
+      - name: Run the tests
+        run: python -m pytest -q

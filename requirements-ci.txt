@@ -1,0 +1,7 @@
+# Libraries to run the tests in CI: the same versions as the Docker image,
+# plus what only the tests need. PyTorch is installed separately (CPU build).
+-r requirements-docker.txt
+
+pytest==9.2.0
+httpx2==2.18.1
+mlflow==3.18.2
