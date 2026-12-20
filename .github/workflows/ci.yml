@@ -31,3 +31,39 @@ jobs:
 
       - name: Run the tests
         run: python -m pytest -q
+
+  
+  image:
+    needs: test  # no image from code whose tests fail
+    if: github.event_name == 'push'  # pull requests only run the tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write  # allows pushing to GHCR
+    env:
+      IMAGE: ghcr.io/hoangquan2802/hm-recommender  # must be lower case
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the image
+        run: >
+          docker build
+          --label org.opencontainers.image.source=https://github.com/HoangQuan2802/hm-recommender
+          -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" .
+
+      # A container that does not answer is never published.
+      - name: Check that the container answers
+        run: |
+          docker run -d --name smoke -p 127.0.0.1:8000:8000 "$IMAGE:latest"
+          curl --fail --retry 20 --retry-delay 3 --retry-all-errors http://127.0.0.1:8000/health
+          curl --fail -X POST http://127.0.0.1:8000/recommendations \
+            -H "Content-Type: application/json" -d '{"customer_id": "someone-new"}'
+
+      - name: Show the container log if something failed
+        if: failure()
+        run: docker logs smoke
+
+      - name: Push to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push --all-tags "$IMAGE"
