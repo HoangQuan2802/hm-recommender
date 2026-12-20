@@ -1,0 +1,1 @@
+"""Demo mode: run the whole system on invented data."""

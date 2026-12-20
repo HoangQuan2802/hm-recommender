@@ -20,3 +20,6 @@ __pycache__/
 # Secrets and credentials: never commit these.
 .env
 kaggle.json
+
+# Demo workspace: synthetic data and tiny models, rebuilt on demand.
+/demo_workspace/
