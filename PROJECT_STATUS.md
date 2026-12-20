@@ -7,7 +7,7 @@
 - Target effort: 37 hours
 - Actual effort: 0 hours
 - Overall status: In progress
-- Current phase: Phase 9 — FastAPI and Docker
+- Current phase: Phase 10 — Testing and CI/CD
 
 ## Agreed Architecture
 
@@ -77,7 +77,7 @@
 - [x] Phase 6: Ranking features and XGBRanker
 - [x] Phase 7: Evaluation and cold-start analysis
 - [x] Phase 8: MLflow and artifact management
-- [ ] Phase 9: FastAPI and Docker
+- [x] Phase 9: FastAPI and Docker
 - [ ] Phase 10: Testing and CI/CD
 - [ ] Phase 11: Documentation and release
 
@@ -111,8 +111,6 @@
   recent purchases
 - Runs are not bit-identical on GPU (non-deterministic neighbor aggregation), so the saved model is the reference
 - Neighbor sampling: not used
-- Planned experiment: add TF-IDF of product descriptions and compare
-- Planned experiment: add TF-IDF of product descriptions and compare on validation week C
 
 ### Candidate retrieval and fusion
 
@@ -193,7 +191,6 @@
   unseen rich-history 0.0490 -> 0.0640, new without history 0.0224 -> 0.0230
 - Most important features: days since the article was bought, purchases of the same product, repurchase rank
 - Scores above come from the notebook run of the ranker; the saved model is scored in the Phase 7 comparison below
-- Test week D has not been evaluated
 
 ### Phase 7: all systems on validation week C (72,019 queries, saved models)
 
@@ -290,6 +287,22 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
 - UI: `python -m mlflow ui --backend-store-uri sqlite:///mlflow.db`
 - Not used: model registry and remote tracking server
 
+## Serving and Packaging (Phase 9)
+
+- Inference core: `src/serving/recommender.py` serves one customer at a time with the evaluated system;
+  200 of 200 sampled customers got the same list as the batch pipeline
+- Latency on real data: about 270-280 ms per request (local machine), using a copy of the purchases sorted by customer
+- API: FastAPI, `GET /health` and `POST /recommendations` (src/serving/api.py); unknown IDs are served as new customers
+- API limits: no authentication (run locally only); requests are processed one at a time
+- Demo data: `src/demo/synthetic.py` invents a small shop from hand-written rules; nothing is read from H&M data.
+  Its scores say nothing about the quality of the system
+- Workspace: the environment variable `HM_WORKSPACE` moves configs, data, artifacts and reports to another folder
+- Demo build: `python -m src.demo.build` runs the whole pipeline on synthetic data (about 1 minute)
+- Docker: `docker build -t hm-recommender .` builds the demo into the image (about 2.4 GB, mostly libraries);
+  checked to contain only code, settings and synthetic data
+- Run: `docker run --rm -p 127.0.0.1:8000:8000 hm-recommender`, then open http://127.0.0.1:8000/docs
+- Not tested: serving the real data from inside Docker
+
 ## Confirmed Technical Decisions
 
 - Do not implement a standalone Content-Based Recommendation Engine.
@@ -314,7 +327,7 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
 - Phase 2 complete. 29 tests cover metrics, sequences, graph edges, customer features and evaluation queries.
 - Data licensing: the public repo and Docker image contain only code, synthetic data and aggregate results; no H&M data, samples, images or re-mapped IDs.
 - Report every model on its own; combining signals (e.g. popularity for cold-start users) belongs to the system layer.
-- 131 tests (Phases 1-8).
+- 170 tests (Phases 1-9).
 - System frozen after the week-C comparison: no model, weight or feature changes before or after week D.
 - Fusion weights and ranker are learned from week B; week C is used only to compare.
 
@@ -332,4 +345,4 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
 - A random customer sample yields too few cold-start evaluation queries.
 
 ## Next Implementation Step
-Phase 9: serve recommendations with FastAPI and package the service with Docker.
+Phase 10: run the tests and the Docker build in GitHub Actions and publish the image to GHCR.
