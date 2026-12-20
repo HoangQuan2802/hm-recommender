@@ -7,7 +7,7 @@
 - Target effort: 37 hours
 - Actual effort: 0 hours
 - Overall status: In progress
-- Current phase: Phase 10 — Testing and CI/CD
+- Current phase: Phase 11 — Documentation and release
 
 ## Agreed Architecture
 
@@ -78,7 +78,7 @@
 - [x] Phase 7: Evaluation and cold-start analysis
 - [x] Phase 8: MLflow and artifact management
 - [x] Phase 9: FastAPI and Docker
-- [ ] Phase 10: Testing and CI/CD
+- [x] Phase 10: Testing and CI/CD
 - [ ] Phase 11: Documentation and release
 
 ## Model Configurations
@@ -303,6 +303,14 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
 - Run: `docker run --rm -p 127.0.0.1:8000:8000 hm-recommender`, then open http://127.0.0.1:8000/docs
 - Not tested: serving the real data from inside Docker
 
+## Testing and CI/CD (Phase 10)
+
+- GitHub Actions (.github/workflows/ci.yml), on pushes to main and on pull requests
+- Job `test`: 170 tests on Ubuntu with CPU PyTorch; they create their own small data
+- Job `image` (pushes only, after the tests pass): builds the Docker image, calls the API of a running
+  container, then publishes it to ghcr.io/hoangquan2802/hm-recommender (tags: latest and commit SHA)
+- Not covered: GPU training and runs on the real data, which cannot be done in CI
+
 ## Confirmed Technical Decisions
 
 - Do not implement a standalone Content-Based Recommendation Engine.
@@ -345,4 +353,4 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
 - A random customer sample yields too few cold-start evaluation queries.
 
 ## Next Implementation Step
-Phase 10: run the tests and the Docker build in GitHub Actions and publish the image to GHCR.
+Phase 11: README and architecture description.
