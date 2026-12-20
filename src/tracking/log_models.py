@@ -25,13 +25,13 @@ from pathlib import Path
 
 import mlflow
 
-from src.config import ARTIFACTS_DIR, PROJECT_ROOT
+from src.config import ARTIFACTS_DIR, WORKSPACE
 
 logger = logging.getLogger(__name__)
 
 EXPERIMENT_NAME = "hm-recommender"
-TRACKING_URI = f"sqlite:///{(PROJECT_ROOT / 'mlflow.db').as_posix()}"
-ARTIFACT_ROOT = (PROJECT_ROOT / "mlruns").as_uri()
+TRACKING_URI = f"sqlite:///{(WORKSPACE / 'mlflow.db').as_posix()}"
+ARTIFACT_ROOT = (WORKSPACE / "mlruns").as_uri()
 # Folder name inside artifacts/ -> file that holds the trained weights or trees.
 MODEL_FILES = {"sasrec": "model.pt", "graphsage": "model.pt", "ranker": "model.json"}
 

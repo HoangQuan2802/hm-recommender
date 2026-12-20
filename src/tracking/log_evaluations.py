@@ -23,13 +23,12 @@ from pathlib import Path
 
 import mlflow
 
-from src.config import PROJECT_ROOT
+from src.config import REPORTS_DIR
 from src.tracking.log_models import ARTIFACT_ROOT, TRACKING_URI, metric_name
 
 logger = logging.getLogger(__name__)
 
 EXPERIMENT_NAME = "hm-recommender-evaluation"
-REPORTS_DIR = PROJECT_ROOT / "reports"
 COVERED_SUFFIX = " (covered)"
 NOT_METRICS = ("system", "group", "n_queries")
 

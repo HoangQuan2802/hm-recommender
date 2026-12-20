@@ -31,7 +31,7 @@ import pandas as pd
 import torch
 import yaml
 
-from src.config import CONFIGS_DIR, PROCESSED_DIR, PROJECT_ROOT
+from src.config import CONFIGS_DIR, PROCESSED_DIR, REPORTS_DIR  
 from src.data.settings import DataConfig, load_data_config
 from src.data.temporal_split import QUERIES_FILE, TARGETS_FILE
 from src.evaluation.evaluate import score_queries, summarize, targets_by_query
@@ -46,7 +46,6 @@ from src.retrieval.generate import generate_sources
 logger = logging.getLogger(__name__)
 
 FUSION_CONFIG_FILE = CONFIGS_DIR / "fusion.yaml"
-REPORTS_DIR = PROJECT_ROOT / "reports"
 LIST_LENGTH = 20
 METRIC_COLUMNS = ("recall@10", "ndcg@10", "hit_rate@10", "mrr@10", "recall@20")
 
