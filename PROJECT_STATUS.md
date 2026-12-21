@@ -6,8 +6,8 @@
 - Dataset: H&M Personalized Fashion Recommendations
 - Target effort: 37 hours
 - Actual effort: 0 hours
-- Overall status: In progress
-- Current phase: Phase 11 — Documentation and release
+- Overall status: Complete (optional extensions listed at the end)
+- Current phase: All phases complete
 
 ## Agreed Architecture
 
@@ -79,7 +79,7 @@
 - [x] Phase 8: MLflow and artifact management
 - [x] Phase 9: FastAPI and Docker
 - [x] Phase 10: Testing and CI/CD
-- [ ] Phase 11: Documentation and release
+- [x] Phase 11: Documentation and release
 
 ## Model Configurations
 
@@ -311,6 +311,17 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
   container, then publishes it to ghcr.io/hoangquan2802/hm-recommender (tags: latest and commit SHA)
 - Not covered: GPU training and runs on the real data, which cannot be done in CI
 
+## Documentation (Phase 11)
+
+- README.md: the problem, a request step by step, the role of every model (SASRec, GraphSAGE, FAISS,
+  repurchase, popularity, XGBRanker, weighted RRF), how to read the metrics, results on the final week,
+  cold start, limitations, how to reproduce with the real data, project layout
+- Architecture diagram: docs/architecture.webp (offline pipeline, artifacts, online serving, CI/CD)
+- DuckDB data processing is described in its own README section
+- Limitations are stated openly: no gain for customers without history, GraphSAGE alone below popularity,
+  new articles not served, single-week evaluation, API without authentication
+- Data licensing: the repository and the image hold only code, synthetic data and aggregate results
+
 ## Confirmed Technical Decisions
 
 - Do not implement a standalone Content-Based Recommendation Engine.
@@ -353,4 +364,11 @@ ID mappings, evaluation queries, SASRec sequences, graph edges, article features
 - A random customer sample yields too few cold-start evaluation queries.
 
 ## Next Implementation Step
-Phase 11: README and architecture description.
+
+All planned phases are complete. Optional extensions, none needed for the delivered system:
+
+- ScaNN versus FAISS benchmark (agreed to do only after the full system works)
+- Ablation of XGBRanker without SASRec and GraphSAGE, to measure their separate contribution
+- Adding launch-list articles to the served candidates
+- SASRec trained only on next-day targets; TF-IDF text features for articles
+- Diversity re-ranking and a popularity fallback for customers without history
